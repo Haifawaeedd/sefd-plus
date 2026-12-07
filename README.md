@@ -1,340 +1,182 @@
 # SEFD-Plus: Uncertainty-Aware Fraud Detection with Human-in-the-Loop Governance
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![Conference](https://img.shields.io/badge/Conference-IEEE%20CCECE%202026-green.svg)](https://ccece2026.ieee.ca/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 
-SEFD-Plus is a governance-focused fraud detection framework that integrates ensemble-based uncertainty quantification with human-in-the-loop triage to reduce false positives while maintaining detection accuracy.
+SEFD-Plus decides what to do with each transaction:
 
-**📄 Paper:** "SEFD-Plus: Uncertainty-Aware Fraud Detection with Human-in-the-Loop Governance"  
-**🎓 Conference:** IEEE Canadian Conference on Electrical and Computer Engineering (CCECE) 2026  
-**👤 Author:** Haifaa Owayed
+- **SAFE**: approve automatically
+- **GRAY**: send to a human reviewer
+- **FLAGGED**: block automatically
 
----
+It uses an ensemble of XGBoost models. The ensemble gives a fraud score and a measure of how much its members disagree. Thresholds are chosen on validation data to minimise the expected cost of missed fraud, wrongly blocked customers and review effort, while keeping the share of transactions sent to review under a budget you set.
 
-## 🎯 Key Features
-
-- **Ensemble-Based Uncertainty Quantification**: Uses XGBoost ensemble (5 models) to generate calibrated fraud probabilities and epistemic uncertainty estimates
-- **Three-Zone Triage**: Routes transactions to SAFE (auto-approve), GRAY (human review), or FLAGGED (auto-block) based on uncertainty
-- **Cost-Sensitive Policy**: Balances fraud losses, false positive costs, and human review overhead
-- **Governance-First Design**: Phased deployment with shadow monitoring, approval gates, and rollback mechanisms
-- **Reproducible Research**: Complete code, hyperparameters, and experimental setup
+**Author:** Haifaa Owayed
 
 ---
 
-## 📊 Results
+## Project status (December 2026)
 
-Evaluation on **IEEE-CIS Fraud Detection dataset** (177,162 test transactions, 3.5% fraud rate):
+SEFD-Plus is an independent open-source project under active revision.
 
-| Metric | Baseline | SEFD-Plus | Improvement |
-|--------|----------|-----------|-------------|
-| **False Positive Rate (FPR)** | 10.42% | 8.4% | **-19.3%** (p < 10⁻⁸⁵) |
-| **True Positive Rate (TPR)** | 79.1% | 81.2% | **+2.1%** (p < 10⁻⁴) |
-| **F2 Score** | 0.516 | 0.570 | **+10.5%** |
-| **HITL Load** | - | 9.3% | - |
-| **Annual Savings** | - | **$815,540** | (1M txn/year) |
-
-**Statistical Significance:** All improvements are highly significant (p < 10⁻⁴) with bootstrap 95% confidence intervals.
-
-**Note:** Prior commit message contained a formatting typo; actual annual savings are **$815,540** as documented throughout this repository and the accompanying paper.
-
+Results published in earlier versions of this repository have been **withdrawn**: they could not be reproduced from the code, and some of the reported figures were inconsistent with each other. The code has been rewritten with the corrected evaluation protocol described below. New results will be published here once they are generated with this code on the full dataset, together with the exact command used.
 
 ---
 
+## How it works
 
-## 🌍 Cross-Dataset Generalization
+1. **Ensemble.** Five XGBoost models are trained on the same data with different random seeds (optionally each on a bootstrap resample, `bootstrap=True`, for more diversity).
+2. **Score and uncertainty.** For each transaction: `score` = mean of the members' outputs; `uncertainty` = their standard deviation.
+3. **Triage rule.**
 
-To validate SEFD-Plus's governance stability across different fraud detection contexts, we conducted a post-submission study on the **Credit Card Fraud Detection dataset** (Kaggle).
+   | Zone | Rule |
+   |---|---|
+   | FLAGGED | `score >= block_at` and `uncertainty < max_uncertainty` |
+   | SAFE | `score <= approve_at` and `uncertainty < max_uncertainty` |
+   | GRAY | everything else: the members disagree, or the score is between the two thresholds |
 
-### Why This Matters
+   A transaction is approved automatically only when its score is low **and** the ensemble agrees.
+4. **Threshold selection.** `approve_at`, `block_at` and `max_uncertainty` are chosen together on the validation split to minimise expected cost, subject to the review budget. "Ignore uncertainty" is always one of the options, so the chosen policy shows whether disagreement actually helped.
 
-SEFD-Plus is designed as a **governance framework**, not a dataset-specific optimization. This study demonstrates:
-- Robust behavior without retraining or tuning
-- Automatic adaptation of human review burden
-- Conservative false positive control across contexts
+The score is a ranking score, not a calibrated probability (class weighting shifts it upward), which is why thresholds are never fixed in advance.
 
-### Generalization Study Results
+---
 
-| Dataset | Fraud Rate | F2 Score | Gray Zone (HITL) | False Positives |
-|---------|------------|----------|------------------|-----------------|
-| **IEEE-CIS** | 3.5% | 0.570 | 9.3% | 8.4% FPR |
-| **Credit Card (Kaggle)** | 0.17% | 0.792 | 0.2% | 0.02% FPR |
+## Evaluation protocol
 
-**Key Observations:**
-- ✅ **20x lower fraud rate** → System automatically reduces human review burden (9.3% → 0.2%)
-- ✅ **Extremely low false positives** → Only 18 FP out of 85,305 legitimate transactions
-- ✅ **No tuning required** → Same hyperparameters work effectively across datasets
-- ✅ **Governance-friendly** → Conservative behavior maintained in both contexts
+- **Data:** IEEE-CIS Fraud Detection, labelled training files (590,540 transactions). See [data/README.md](data/README.md).
+- **Split by time:** earliest 60% train, next 20% validation, last 20% test. The test split is used once.
+- **Every transaction is counted.** GRAY transactions are not dropped from the metrics. Their outcome follows explicit reviewer assumptions (by default reviewers catch 90% of fraud in GRAY and wrongly block none of the legitimate ones; both are settings).
+- **Costs are assumptions** and are reported with every result (defaults: missed fraud 500, wrongly blocked transaction 100, review 20).
+- **Systems compared on the same test transactions:**
 
-### Interpretation
+  | System | What it is |
+  |---|---|
+  | `B0_single_model_0.5` | One XGBoost model, block if score >= 0.5, no review |
+  | `B1_cost_threshold` | Ensemble score, one cost-optimal threshold, no review |
+  | `B2_score_triage` | Three zones from the score alone, same review budget |
+  | `SEFD_plus` | Three zones from score and uncertainty, same review budget |
 
-The dramatic reduction in Gray Zone size (9.3% → 0.2%) is **not a bug but a feature**:
-- Lower fraud rate → Fewer ambiguous cases near decision boundary
-- Cleaner features (PCA-transformed) → Lower ensemble variance
-- Conservative threshold (θ_low = 0.05) → Only truly uncertain cases flagged
+  `B2` is the key ablation: SEFD-Plus only adds value if it beats `B2`.
+- **Statistics:** paired bootstrap confidence intervals for cost differences (same test rows for both systems), and an exact McNemar test for paired binary decisions.
 
-This validates SEFD-Plus's core thesis: **uncertainty-aware governance provides robust fraud detection without dataset-specific tuning**.
+---
 
-📄 **Detailed Documentation:** [docs/generalization.md](docs/generalization.md)
-
-## 🚀 Quick Start
-
-### Installation
+## Installation
 
 ```bash
-# Clone repository
 git clone https://github.com/Haifawaeedd/sefd-plus.git
 cd sefd-plus
-
-# Install dependencies
-pip install -r requirements.txt
+pip install -e .            # or: pip install -r requirements.txt
+pip install -r requirements-dev.txt   # to run the tests
 ```
 
-### Basic Usage
+## Usage
 
 ```python
-from src.sefd_plus import SEFDPlus
+from sefd_plus import SEFDPlus, CostModel, select_policy, evaluate_zones
 
-# Initialize SEFD-Plus
-sefd = SEFDPlus(
-    n_models=5,           # Ensemble size
-    theta_low=0.05,       # Uncertainty threshold
-    fraud_threshold=0.9   # Fraud probability threshold
-)
+cost = CostModel(missed_fraud=500, false_block=100, review=20)
 
-# Train on your data
-sefd.fit(X_train, y_train)
+model = SEFDPlus(n_models=5).fit(X_train, y_train)
 
-# Assign transactions to zones
-zones, probs, uncertainties = sefd.assign_zones(X_test)
+# Choose thresholds on validation data
+score_val, unc_val = model.predict_with_uncertainty(X_val)
+policy, _ = select_policy(score_val, unc_val, y_val, cost, max_review_rate=0.10)
 
-# zones: 0=SAFE, 1=GRAY (human review), 2=FLAGGED
+# Apply to new transactions
+score, unc = model.predict_with_uncertainty(X_new)
+zones = policy.assign(score, unc)   # 0 = SAFE, 1 = GRAY, 2 = FLAGGED
+
+# If labels are available
+print(evaluate_zones(zones, y_new, cost))
 ```
 
-### Run Experiments
-
-Reproduce paper results:
+## Running the evaluation
 
 ```bash
-# Download IEEE-CIS dataset from Kaggle
-# https://www.kaggle.com/c/ieee-fraud-detection
+# Quick check that everything runs (synthetic data; the numbers mean nothing)
+python experiments/run_experiments.py --synthetic 20000 --output_dir results_smoke
 
-# Run experiments
-python experiments/run_experiments.py \
-    --data_path data/ieee_cis_fraud.csv \
-    --theta_low 0.05 \
-    --output_dir results
+# Full evaluation (after downloading the data, see data/README.md)
+python experiments/run_experiments.py --data_dir data --output_dir results
+```
+
+Outputs: `results/results.json` (all numbers, settings, split sizes and package versions) and `results/results.md` (summary tables). Run `python experiments/run_experiments.py --help` for every option (costs, reviewer assumptions, review budget, ensemble size, bootstrap).
+
+## Tests
+
+```bash
+pytest
 ```
 
 ---
 
-## 📁 Repository Structure
+## Repository structure
 
 ```
 sefd-plus/
-├── paper/
-│   ├── SEFD-Plus-WITH-GITHUB-LINK.pdf    # IEEE CCECE 2026 paper
-│   └── SEFD-Plus-WITH-GITHUB-LINK.docx   # Editable version
-├── figures/
-│   ├── Figure1_Confusion_Matrices.png    # Performance comparison
-│   ├── Figure2_Zone_Distribution.png     # Transaction distribution
-│   ├── Figure3_Cost_Comparison.png       # Cost-benefit analysis
-│   ├── Figure4_System_Architecture.png   # System pipeline
-│   └── Figure5_Performance_Metrics.png   # Metrics visualization
-├── src/
-│   └── sefd_plus.py                      # Core SEFD-Plus implementation
+├── sefd_plus/
+│   ├── model.py        # SEFDPlus ensemble: score and uncertainty
+│   ├── policy.py       # TriagePolicy, threshold selection on validation data
+│   ├── evaluation.py   # CostModel and metrics (every transaction counted)
+│   ├── stats.py        # paired bootstrap, exact McNemar test
+│   ├── data.py         # IEEE-CIS loading, time-based split, category encoding
+│   └── synthetic.py    # small synthetic data for tests and demos
 ├── experiments/
-│   └── run_experiments.py                # Reproduce paper results
-├── notebooks/
-│   ├── 01_data_exploration.ipynb
-│   ├── 02_model_training.ipynb
-│   └── 03_results_analysis.ipynb
-├── data/
-│   └── README.md                         # Dataset instructions
+│   └── run_experiments.py
 ├── tests/
-│   └── test_sefd_plus.py                 # Unit tests
-├── requirements.txt                      # Python dependencies
-├── LICENSE                               # MIT License
-└── README.md                             # This file
+│   └── test_sefd_plus.py
+├── data/
+│   └── README.md       # how to get the dataset
+├── pyproject.toml
+├── requirements.txt
+├── requirements-dev.txt
+├── CITATION.cff
+└── LICENSE
 ```
 
 ---
 
-## 🔬 Methodology
+## Limitations
 
-### System Architecture
+- **Reviewer behaviour is assumed, not measured.** End-to-end numbers depend on the reviewer settings in `CostModel`.
+- **Fixed costs per error.** Real fraud losses depend on the transaction amount.
+- **Limited ensemble diversity.** Members that differ only by seed may disagree little; `bootstrap=True` and stronger uncertainty methods are on the roadmap.
+- **One dataset so far.** A cross-dataset check is planned.
 
-SEFD-Plus processes transactions through a five-stage pipeline:
+## Roadmap
 
-1. **Feature Engineering**: Transform raw transaction data into 339 features
-2. **Fraud Probability Estimation**: XGBoost ensemble (5 models) generates fraud probabilities
-3. **Uncertainty Quantification**: Compute prediction variance across ensemble members
-4. **Uncertainty-Based Triage**: Assign transactions to three zones:
-   - **SAFE**: σ(x) < θ_low → Auto-approve
-   - **GRAY**: σ(x) ≥ θ_low → Human review
-   - **FLAGGED**: p(x) > 0.9 AND σ(x) < θ_low → Auto-block
-5. **Human Review**: Present GRAY zone transactions with SHAP explanations
-
-![System Architecture](figures/Figure4_System_Architecture.png)
-
-### Hyperparameters
-
-**XGBoost Configuration:**
-
-```python
-{
-    'n_estimators': 100,
-    'max_depth': 6,
-    'learning_rate': 0.1,
-    'subsample': 0.8,
-    'colsample_bytree': 0.8,
-    'scale_pos_weight': 27.6  # Based on 3.5% fraud rate
-}
-```
-
-**Ensemble Configuration:**
-
-- Number of models: 5
-- Random seeds: {42, 123, 456, 789, 1011}
-- Uncertainty threshold (θ_low): 0.05
+1. Publish results on the full IEEE-CIS data with this code.
+2. Stronger uncertainty estimates and a comparison against conformal methods.
+3. Cross-dataset check (for example the ULB credit-card dataset).
+4. Interactive demo.
 
 ---
 
-## 📊 Dataset
+## Citation
 
-**IEEE-CIS Fraud Detection Dataset**
-
-- **Source**: [Kaggle Competition](https://www.kaggle.com/c/ieee-fraud-detection)
-- **Size**: 590,540 transactions (6 months)
-- **Fraud Rate**: 3.5%
-- **Features**: Transaction amount, card metadata, device ID, temporal patterns
-- **Train/Test Split**: 70/30 (413,378 train, 177,162 test)
-
----
-
-## 🧪 Reproducibility
-
-All experiments are fully reproducible:
-
-### Computational Environment
-
-- **Hardware**: NVIDIA V100 GPU (32GB), Intel Xeon CPU (16 cores), 128GB RAM
-- **Software**: Python 3.11, XGBoost 1.7.0, NumPy 1.24, Pandas 2.0, Scikit-learn 1.3
-- **Training Time**: ~15 minutes for 5 ensemble members
-- **Inference Time**: 10,000 transactions/second
-
-### Statistical Tests
-
-- **Bootstrap CI**: 1000 samples, stratified sampling, 95% confidence
-- **Fisher's Exact Test**: For FPR reduction significance
-- **Permutation Test**: For TPR improvement significance
-
----
-
-## 📈 Cost-Benefit Analysis
-
-For a merchant processing **1M transactions/year**:
-
-| Cost Component | Baseline | SEFD-Plus | Savings |
-|----------------|----------|-----------|---------|
-| False Positives ($100 each) | $1,781,800 | $1,304,100 | $477,700 |
-| False Negatives ($500 each) | $649,500 | $338,500 | $311,000 |
-| Human Review ($20 each) | $356,360 | $329,520 | $26,840 |
-| **Total** | **$2,787,660** | **$1,972,120** | **$815,540** |
-
-**ROI: 29.2% cost reduction**
-
-![Cost Comparison](figures/Figure3_Cost_Comparison.png)
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome! Please:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
----
-
-## 📝 Citation
-
-If you use SEFD-Plus in your research, please cite:
+If you use SEFD-Plus, please cite the software (see [CITATION.cff](CITATION.cff)):
 
 ```bibtex
-@inproceedings{owayed2026sefdplus,
-  title={SEFD-Plus: Uncertainty-Aware Fraud Detection with Human-in-the-Loop Governance},
-  author={Owayed, Haifaa},
-  booktitle={IEEE Canadian Conference on Electrical and Computer Engineering (CCECE)},
-  year={2026},
-  organization={IEEE}
+@software{owayed_sefdplus,
+  author = {Owayed, Haifaa},
+  title  = {SEFD-Plus: Uncertainty-Aware Fraud Detection with Human-in-the-Loop Governance},
+  url    = {https://github.com/Haifawaeedd/sefd-plus},
+  version = {0.2.0},
+  year   = {2026}
 }
 ```
 
----
+## License
 
-## 📄 License
+MIT, see [LICENSE](LICENSE).
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## 🙏 Acknowledgments
-
-- IEEE-CIS for providing the fraud detection dataset
-- Kaggle for hosting the competition
-- XGBoost team for the excellent gradient boosting library
-- IEEE CCECE 2026 reviewers for valuable feedback
-
----
-
-## 📧 Contact
+## Contact
 
 **Haifaa Owayed**
 
-- 📧 Email: haifawaeed2015@gmail.com
-- 🎓 University: howay035@uottawa.ca
-- 🔗 LinkedIn: [linkedin.com/in/haifaa-owayed-765297132](https://linkedin.com/in/haifaa-owayed-765297132)
-- 🐙 GitHub: [@Haifawaeedd](https://github.com/Haifawaeedd)
-
----
-
-## 🔗 Related Work
-
-- [XGBoost Documentation](https://xgboost.readthedocs.io/)
-- [IEEE-CIS Fraud Detection Dataset](https://www.kaggle.com/c/ieee-fraud-detection)
-- [SHAP (SHapley Additive exPlanations)](https://github.com/slundberg/shap)
-- [Uncertainty Quantification in ML](https://arxiv.org/abs/1906.02530)
-
----
-
-⭐ **If you find this work useful, please consider starring the repository!**
-
----
-
-## 📊 Three-Zone Triage Results
-
-| Zone | Count | Percentage | Fraud Rate | Enrichment | Action |
-|------|-------|------------|------------|------------|--------|
-| **SAFE** | 144,149 | 81.4% | 2.8% | 0.80x | Auto-approve |
-| **GRAY** | 16,476 | 9.3% | 3.3% | 0.95x | Human review |
-| **FLAGGED** | 16,537 | 9.3% | 31.7% | 9.06x | Auto-block |
-
-![Zone Distribution](figures/Figure2_Zone_Distribution.png)
-
----
-
-## 📈 Performance Comparison
-
-![Confusion Matrices](figures/Figure1_Confusion_Matrices.png)
-
-![Performance Metrics](figures/Figure5_Performance_Metrics.png)
-
----
-
-**Last Updated:** January 2026  
-**Paper Status:** Submitted to IEEE CCECE 2026  
-**Code Status:** Available with complete implementation
+- Email: haifawaeed2015@gmail.com
+- University: howay035@uottawa.ca
+- LinkedIn: [linkedin.com/in/haifaa-owayed-765297132](https://linkedin.com/in/haifaa-owayed-765297132)
+- GitHub: [@Haifawaeedd](https://github.com/Haifawaeedd)

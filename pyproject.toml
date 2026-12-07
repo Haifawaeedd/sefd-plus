@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sefd-plus"
+version = "0.2.0"
+description = "Uncertainty-aware fraud triage: auto-approve, human review, or auto-block, chosen to minimise expected cost."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Haifaa Owayed", email = "haifawaeed2015@gmail.com" }]
+dependencies = ["numpy>=1.24", "pandas>=2.0", "scipy>=1.9", "xgboost>=1.7", "scikit-learn>=1.2"]
+keywords = ["fraud detection", "uncertainty", "human-in-the-loop", "triage", "xgboost"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.urls]
+Repository = "https://github.com/Haifawaeedd/sefd-plus"
+
+[tool.setuptools]
+packages = ["sefd_plus"]

@@ -1,0 +1,12 @@
+{
+  "commit": "4da397c3904b453b311a28cbbd1bdff8fca0a3bd",
+  "platform": "Windows 11",
+  "dependencies": {
+    "python": "3.13.5",
+    "numpy": "2.3.4",
+    "pandas": "2.3.2",
+    "sklearn": "1.7.2",
+    "xgboost": "3.0.5"
+  },
+  "reproduction_command": "python experiments/run_experiments.py --data_dir data --output_dir results_ieee_reproduction"
+}

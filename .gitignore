@@ -78,3 +78,6 @@ docs/_templates/
 *.tmp
 *.bak
 *.cache
+
+# Local experiment outputs
+results*/

@@ -1,86 +1,41 @@
-# Dataset Instructions
+# Data
 
-## IEEE-CIS Fraud Detection Dataset
+SEFD-Plus is evaluated on the **IEEE-CIS Fraud Detection** dataset (Vesta Corporation and the IEEE Computational Intelligence Society, Kaggle, 2019). The data is not included in this repository.
 
-The SEFD-Plus experiments use the **IEEE-CIS Fraud Detection Dataset** from Kaggle.
+## Download
 
-### Download Instructions
-
-1. **Create Kaggle Account:**
-   - Go to [kaggle.com](https://www.kaggle.com/)
-   - Sign up or log in
-
-2. **Download Dataset:**
-   - Visit: https://www.kaggle.com/c/ieee-fraud-detection/data
-   - Click "Download All"
-   - Extract files to this directory
-
-3. **Expected Files:**
-   ```
-   data/
-   ├── train_transaction.csv
-   ├── train_identity.csv
-   ├── test_transaction.csv
-   └── test_identity.csv
-   ```
-
-### Dataset Statistics
-
-- **Total Transactions:** 590,540
-- **Training Set:** 413,378 transactions (70%)
-- **Test Set:** 177,162 transactions (30%)
-- **Fraud Rate:** 3.5%
-- **Time Period:** 6 months
-- **Features:** 
-  - Transaction: 394 features
-  - Identity: 41 features
-
-### Feature Categories
-
-1. **Transaction Features:**
-   - `TransactionDT`: Time delta from reference datetime
-   - `TransactionAmt`: Transaction amount
-   - `ProductCD`: Product code
-   - `card1-card6`: Card information
-   - `addr1-addr2`: Address information
-   - `dist1-dist2`: Distance information
-   - `P_emaildomain`, `R_emaildomain`: Email domains
-   - `C1-C14`: Counting features
-   - `D1-D15`: Time delta features
-   - `M1-M9`: Match features
-   - `V1-V339`: Vesta engineered features
-
-2. **Identity Features:**
-   - `id_01-id_11`: Identity information
-   - `id_12-id_38`: Digital signature features
-   - `DeviceType`: Device type
-   - `DeviceInfo`: Device information
-
-### Preprocessing
-
-The dataset requires minimal preprocessing:
-- Missing values are handled by XGBoost natively
-- Features are standardized (zero mean, unit variance)
-- No feature engineering required (Vesta features are pre-engineered)
-
-### Citation
-
-If you use this dataset, please cite:
+1. Sign in to [Kaggle](https://www.kaggle.com/) and accept the competition rules at <https://www.kaggle.com/c/ieee-fraud-detection/rules>.
+2. Download the data from <https://www.kaggle.com/c/ieee-fraud-detection/data>.
+3. Put these two files in this folder:
 
 ```
-IEEE Computational Intelligence Society
-Vesta Corporation
-"IEEE-CIS Fraud Detection"
-Kaggle Competition, 2019
+data/
+├── train_transaction.csv   # required (590,540 labelled transactions)
+└── train_identity.csv      # optional, merged on TransactionID when present
+```
+
+Only the labelled `train_*` files are used. Kaggle's `test_*` files have no labels.
+
+## How the code uses the data
+
+`sefd_plus.data.prepare_splits` does the following:
+
+- Merges the identity table into the transaction table (left join on `TransactionID`).
+- Sorts all rows by `TransactionDT` and splits them **by time**: the earliest 60% for training, the next 20% for validation (threshold selection), and the last 20% for testing.
+- Drops `isFraud` (the label), `TransactionID` and the raw `TransactionDT` from the features.
+- Converts text columns (for example `ProductCD`, `card4`, `P_emaildomain`, `M1`-`M9`, `DeviceInfo`) to integer codes learned from the training split only. Values not seen in training become missing.
+- Leaves missing values as they are; XGBoost handles them natively.
+
+No other feature engineering is applied.
+
+## Terms of use
+
+The dataset is governed by Kaggle's competition rules. Check them before using the data, or models trained on it, outside research (for example in a commercial product).
+
+## Citation
+
+```
+Vesta Corporation and IEEE Computational Intelligence Society.
+IEEE-CIS Fraud Detection. Kaggle competition, 2019.
 https://www.kaggle.com/c/ieee-fraud-detection
 ```
-
-### License
-
-The dataset is provided under Kaggle's competition terms.
-Please review: https://www.kaggle.com/c/ieee-fraud-detection/rules
-
----
-
-**Note:** Due to size constraints, the dataset files are not included in this repository.
-Please download them from Kaggle as instructed above.

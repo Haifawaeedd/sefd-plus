@@ -1,0 +1,457 @@
+{
+  "generated_at": "2026-12-07T19:51:43+00:00",
+  "data": {
+    "source": "IEEE-CIS Fraud Detection (Kaggle), labelled training files",
+    "splits": {
+      "train": {
+        "rows": 354324,
+        "fraud": 11988,
+        "fraud_rate": 0.03383344057980831,
+        "time_start": 86400.0,
+        "time_end": 8745772.0
+      },
+      "validation": {
+        "rows": 118108,
+        "fraud": 4611,
+        "fraud_rate": 0.03904053916754157,
+        "time_start": 8745798.0,
+        "time_end": 12192842.0
+      },
+      "test": {
+        "rows": 118108,
+        "fraud": 4064,
+        "fraud_rate": 0.034409184813899145,
+        "time_start": 12192900.0,
+        "time_end": 15811131.0
+      },
+      "n_features": 431,
+      "categorical_features": [
+        "DeviceInfo",
+        "DeviceType",
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8",
+        "M9",
+        "P_emaildomain",
+        "ProductCD",
+        "R_emaildomain",
+        "card4",
+        "card6",
+        "id_12",
+        "id_15",
+        "id_16",
+        "id_23",
+        "id_27",
+        "id_28",
+        "id_29",
+        "id_30",
+        "id_31",
+        "id_33",
+        "id_34",
+        "id_35",
+        "id_36",
+        "id_37",
+        "id_38"
+      ]
+    }
+  },
+  "settings": {
+    "data_dir": "data",
+    "synthetic": null,
+    "nrows": null,
+    "output_dir": "research_results/ieee_cis_baseline",
+    "max_review_rate": 0.1,
+    "cost_missed_fraud": 500.0,
+    "cost_false_block": 100.0,
+    "cost_review": 20.0,
+    "reviewer_recall": 0.9,
+    "reviewer_false_block_rate": 0.0,
+    "n_models": 5,
+    "n_estimators": 100,
+    "bootstrap": false,
+    "n_boot": 1000,
+    "seed": 0,
+    "xgb_params": {
+      "n_estimators": 100,
+      "max_depth": 6,
+      "learning_rate": 0.1,
+      "subsample": 0.8,
+      "colsample_bytree": 0.8,
+      "objective": "binary:logistic",
+      "eval_metric": "auc",
+      "tree_method": "hist"
+    },
+    "random_seeds": [
+      42,
+      123,
+      456,
+      789,
+      1011
+    ],
+    "scale_pos_weight": 28.556556556556558
+  },
+  "cost_model": {
+    "missed_fraud": 500.0,
+    "false_block": 100.0,
+    "review": 20.0,
+    "reviewer_recall": 0.9,
+    "reviewer_false_block_rate": 0.0
+  },
+  "systems": {
+    "B0_single_model_0.5": {
+      "policy": {
+        "block_at": 0.5
+      },
+      "test": {
+        "n": 118108,
+        "n_fraud": 4064,
+        "n_legitimate": 114044,
+        "zones": {
+          "SAFE": {
+            "count": 104721,
+            "fraud": 1352,
+            "legitimate": 103369,
+            "fraud_rate": 0.012910495507109368
+          },
+          "GRAY": {
+            "count": 0,
+            "fraud": 0,
+            "legitimate": 0,
+            "fraud_rate": null
+          },
+          "FLAGGED": {
+            "count": 13387,
+            "fraud": 2712,
+            "legitimate": 10675,
+            "fraud_rate": 0.20258459699708672
+          }
+        },
+        "review_rate": 0.0,
+        "automation_rate": 1.0,
+        "fraud_auto_approved": 1352,
+        "legitimate_auto_blocked": 10675,
+        "recall_end_to_end": 0.6673228346456693,
+        "false_block_rate_end_to_end": 0.09360422293150013,
+        "f2_end_to_end": 0.45744357858516344,
+        "expected_missed_fraud": 1352.0,
+        "expected_false_blocks": 10675.0,
+        "reviews": 0,
+        "total_cost": 1743500.0,
+        "cost_per_1000_transactions": 14761.912825549498,
+        "gray_enrichment": null,
+        "flagged_precision": 0.20258459699708672
+      }
+    },
+    "B1_cost_threshold": {
+      "policy": {
+        "block_at": 0.709972926676274
+      },
+      "validation": {
+        "n": 118108,
+        "n_fraud": 4611,
+        "n_legitimate": 113497,
+        "zones": {
+          "SAFE": {
+            "count": 112793,
+            "fraud": 2025,
+            "legitimate": 110768,
+            "fraud_rate": 0.017953241779188424
+          },
+          "GRAY": {
+            "count": 0,
+            "fraud": 0,
+            "legitimate": 0,
+            "fraud_rate": null
+          },
+          "FLAGGED": {
+            "count": 5315,
+            "fraud": 2586,
+            "legitimate": 2729,
+            "fraud_rate": 0.4865475070555033
+          }
+        },
+        "review_rate": 0.0,
+        "automation_rate": 1.0,
+        "fraud_auto_approved": 2025,
+        "legitimate_auto_blocked": 2729,
+        "recall_end_to_end": 0.560832791151594,
+        "false_block_rate_end_to_end": 0.024044688405860947,
+        "f2_end_to_end": 0.5442148238562229,
+        "expected_missed_fraud": 2025.0,
+        "expected_false_blocks": 2729.0,
+        "reviews": 0,
+        "total_cost": 1285400.0,
+        "cost_per_1000_transactions": 10883.259389711111,
+        "gray_enrichment": null,
+        "flagged_precision": 0.4865475070555033
+      },
+      "test": {
+        "n": 118108,
+        "n_fraud": 4064,
+        "n_legitimate": 114044,
+        "zones": {
+          "SAFE": {
+            "count": 113135,
+            "fraud": 2078,
+            "legitimate": 111057,
+            "fraud_rate": 0.01836743713262916
+          },
+          "GRAY": {
+            "count": 0,
+            "fraud": 0,
+            "legitimate": 0,
+            "fraud_rate": null
+          },
+          "FLAGGED": {
+            "count": 4973,
+            "fraud": 1986,
+            "legitimate": 2987,
+            "fraud_rate": 0.3993565252362759
+          }
+        },
+        "review_rate": 0.0,
+        "automation_rate": 1.0,
+        "fraud_auto_approved": 2078,
+        "legitimate_auto_blocked": 2987,
+        "recall_end_to_end": 0.48868110236220474,
+        "false_block_rate_end_to_end": 0.02619164532987268,
+        "f2_end_to_end": 0.46775637100193135,
+        "expected_missed_fraud": 2078.0,
+        "expected_false_blocks": 2987.0,
+        "reviews": 0,
+        "total_cost": 1337700.0,
+        "cost_per_1000_transactions": 11326.074440342738,
+        "gray_enrichment": null,
+        "flagged_precision": 0.3993565252362759
+      }
+    },
+    "B2_score_triage": {
+      "policy": {
+        "approve_at": 0.48553462862968444,
+        "block_at": 0.8622365057468414,
+        "max_uncertainty": null
+      },
+      "validation": {
+        "n": 118108,
+        "n_fraud": 4611,
+        "n_legitimate": 113497,
+        "zones": {
+          "SAFE": {
+            "count": 103935,
+            "fraud": 1077,
+            "legitimate": 102858,
+            "fraud_rate": 0.010362245634290662
+          },
+          "GRAY": {
+            "count": 11810,
+            "fraud": 1742,
+            "legitimate": 10068,
+            "fraud_rate": 0.147502116850127
+          },
+          "FLAGGED": {
+            "count": 2363,
+            "fraud": 1792,
+            "legitimate": 571,
+            "fraud_rate": 0.7583580194667795
+          }
+        },
+        "review_rate": 0.09999322653842246,
+        "automation_rate": 0.9000067734615775,
+        "fraud_auto_approved": 1077,
+        "legitimate_auto_blocked": 571,
+        "recall_end_to_end": 0.728648883105617,
+        "false_block_rate_end_to_end": 0.005030969981585416,
+        "f2_end_to_end": 0.750800007150902,
+        "expected_missed_fraud": 1251.2,
+        "expected_false_blocks": 571.0,
+        "reviews": 11810,
+        "total_cost": 918900.0,
+        "cost_per_1000_transactions": 7780.167304500966,
+        "gray_enrichment": 3.778178273028584,
+        "flagged_precision": 0.7583580194667795
+      },
+      "test": {
+        "n": 118108,
+        "n_fraud": 4064,
+        "n_legitimate": 114044,
+        "zones": {
+          "SAFE": {
+            "count": 104064,
+            "fraud": 1302,
+            "legitimate": 102762,
+            "fraud_rate": 0.012511531365313654
+          },
+          "GRAY": {
+            "count": 11964,
+            "fraud": 1340,
+            "legitimate": 10624,
+            "fraud_rate": 0.11200267469073888
+          },
+          "FLAGGED": {
+            "count": 2080,
+            "fraud": 1422,
+            "legitimate": 658,
+            "fraud_rate": 0.6836538461538462
+          }
+        },
+        "review_rate": 0.10129711789209876,
+        "automation_rate": 0.8987028821079013,
+        "fraud_auto_approved": 1302,
+        "legitimate_auto_blocked": 658,
+        "recall_end_to_end": 0.6466535433070866,
+        "false_block_rate_end_to_end": 0.005769702921679352,
+        "f2_end_to_end": 0.672397912189131,
+        "expected_missed_fraud": 1436.0,
+        "expected_false_blocks": 658.0,
+        "reviews": 11964,
+        "total_cost": 1023080.0,
+        "cost_per_1000_transactions": 8662.241338436008,
+        "gray_enrichment": 3.2550226137730776,
+        "flagged_precision": 0.6836538461538462
+      }
+    },
+    "SEFD_plus": {
+      "policy": {
+        "approve_at": 0.48553462862968444,
+        "block_at": 0.8622365057468414,
+        "max_uncertainty": null
+      },
+      "validation": {
+        "n": 118108,
+        "n_fraud": 4611,
+        "n_legitimate": 113497,
+        "zones": {
+          "SAFE": {
+            "count": 103935,
+            "fraud": 1077,
+            "legitimate": 102858,
+            "fraud_rate": 0.010362245634290662
+          },
+          "GRAY": {
+            "count": 11810,
+            "fraud": 1742,
+            "legitimate": 10068,
+            "fraud_rate": 0.147502116850127
+          },
+          "FLAGGED": {
+            "count": 2363,
+            "fraud": 1792,
+            "legitimate": 571,
+            "fraud_rate": 0.7583580194667795
+          }
+        },
+        "review_rate": 0.09999322653842246,
+        "automation_rate": 0.9000067734615775,
+        "fraud_auto_approved": 1077,
+        "legitimate_auto_blocked": 571,
+        "recall_end_to_end": 0.728648883105617,
+        "false_block_rate_end_to_end": 0.005030969981585416,
+        "f2_end_to_end": 0.750800007150902,
+        "expected_missed_fraud": 1251.2,
+        "expected_false_blocks": 571.0,
+        "reviews": 11810,
+        "total_cost": 918900.0,
+        "cost_per_1000_transactions": 7780.167304500966,
+        "gray_enrichment": 3.778178273028584,
+        "flagged_precision": 0.7583580194667795
+      },
+      "uncertainty_used": false,
+      "test": {
+        "n": 118108,
+        "n_fraud": 4064,
+        "n_legitimate": 114044,
+        "zones": {
+          "SAFE": {
+            "count": 104064,
+            "fraud": 1302,
+            "legitimate": 102762,
+            "fraud_rate": 0.012511531365313654
+          },
+          "GRAY": {
+            "count": 11964,
+            "fraud": 1340,
+            "legitimate": 10624,
+            "fraud_rate": 0.11200267469073888
+          },
+          "FLAGGED": {
+            "count": 2080,
+            "fraud": 1422,
+            "legitimate": 658,
+            "fraud_rate": 0.6836538461538462
+          }
+        },
+        "review_rate": 0.10129711789209876,
+        "automation_rate": 0.8987028821079013,
+        "fraud_auto_approved": 1302,
+        "legitimate_auto_blocked": 658,
+        "recall_end_to_end": 0.6466535433070866,
+        "false_block_rate_end_to_end": 0.005769702921679352,
+        "f2_end_to_end": 0.672397912189131,
+        "expected_missed_fraud": 1436.0,
+        "expected_false_blocks": 658.0,
+        "reviews": 11964,
+        "total_cost": 1023080.0,
+        "cost_per_1000_transactions": 8662.241338436008,
+        "gray_enrichment": 3.2550226137730776,
+        "flagged_precision": 0.6836538461538462
+      }
+    }
+  },
+  "comparisons": {
+    "cost_bootstrap": {
+      "SEFD_plus vs B0_single_model_0.5": {
+        "metric": "cost_per_1000_transactions",
+        "a": 14761.912825549498,
+        "b": 8662.241338436008,
+        "difference_b_minus_a": -6099.67148711349,
+        "ci_low": -6253.376147255055,
+        "ci_high": -5914.489280997054,
+        "n_boot": 1000,
+        "confidence": 0.95
+      },
+      "SEFD_plus vs B1_cost_threshold": {
+        "metric": "cost_per_1000_transactions",
+        "a": 11326.074440342738,
+        "b": 8662.241338436008,
+        "difference_b_minus_a": -2663.83310190673,
+        "ci_low": -2859.9036475090606,
+        "ci_high": -2464.676397873134,
+        "n_boot": 1000,
+        "confidence": 0.95
+      },
+      "SEFD_plus vs B2_score_triage": {
+        "metric": "cost_per_1000_transactions",
+        "a": 8662.241338436008,
+        "b": 8662.241338436008,
+        "difference_b_minus_a": 0.0,
+        "ci_low": 0.0,
+        "ci_high": 0.0,
+        "n_boot": 1000,
+        "confidence": 0.95
+      }
+    },
+    "mcnemar_B0_vs_B1": {
+      "only_a_correct": 729,
+      "only_b_correct": 7691,
+      "p_value": 0.0
+    }
+  },
+  "uncertainty_summary_test": {
+    "mean": 0.027721229940652847,
+    "median": 0.021116629242897034,
+    "p95": 0.07231083512306213,
+    "max": 0.2342158854007721
+  },
+  "environment": {
+    "python": "3.13.5",
+    "numpy": "2.3.4",
+    "pandas": "2.3.2",
+    "sklearn": "1.7.2",
+    "xgboost": "3.0.5"
+  }
+}

@@ -19,7 +19,7 @@ It uses an ensemble of XGBoost models. The ensemble gives a fraud score and a me
 
 SEFD-Plus is an independent open-source project under active revision.
 
-Results published in earlier versions of this repository have been **withdrawn**: they could not be reproduced from the code, and some of the reported figures were inconsistent with each other. The code has been rewritten with the corrected evaluation protocol described below. New results will be published here once they are generated with this code on the full dataset, together with the exact command used.
+Results published in earlier versions of this repository have been **withdrawn**: they could not be reproduced from the code, and some of the reported figures were inconsistent with each other. The code has been rewritten with the corrected evaluation protocol described below. The corrected evaluation has now been completed on the full IEEE-CIS dataset of 590,540 transactions. The baseline results and scientific limitations are documented below. Incremental value from ensemble uncertainty remains unproven.
 
 ---
 
@@ -59,6 +59,69 @@ The score is a ranking score, not a calibrated probability (class weighting shif
 
   `B2` is the key ablation: SEFD-Plus only adds value if it beats `B2`.
 - **Statistics:** paired bootstrap confidence intervals for cost differences (same test rows for both systems), and an exact McNemar test for paired binary decisions.
+
+---
+
+## Verified IEEE-CIS Baseline Experiment
+
+**Experiment date:** December 7, 2026
+
+### Experimental Configuration
+
+- Dataset: IEEE-CIS Fraud Detection
+- Total transactions: 590,540
+- Training transactions: 354,324
+- Validation transactions: 118,108
+- Test transactions: 118,108
+- Features: 431
+- Ensemble: 5 XGBoost classifiers
+- Chronological split: 60/20/20
+
+### Experimental Results
+
+| System | Recall | False Block Rate | Review Rate | F2 | Cost / 1,000 |
+|---|---:|---:|---:|---:|---:|
+| B0 - Single Model | 66.73% | 9.36% | 0.00% | 0.457 | 14,761.9 |
+| B1 - Cost Threshold | 48.87% | 2.62% | 0.00% | 0.468 | 11,326.1 |
+| B2 - Score Triage | 64.67% | 0.58% | 10.13% | 0.672 | 8,662.2 |
+| SEFD-Plus | 64.67% | 0.58% | 10.13% | 0.672 | 8,662.2 |
+
+### Statistical Validation
+
+| Comparison | Cost Difference / 1,000 | 95% CI |
+|---|---:|---|
+| SEFD-Plus vs B0 | -6,099.7 | [-6,253.4, -5,914.5] |
+| SEFD-Plus vs B1 | -2,663.8 | [-2,859.9, -2,464.7] |
+| SEFD-Plus vs B2 | 0.0 | [0.0, 0.0] |
+
+### Key Findings
+
+- Estimated cost reduction of 41.32% compared with B0.
+- Estimated cost reduction of 23.52% compared with B1.
+- No improvement over the score-based B2 baseline.
+- The selected policy did not use ensemble uncertainty.
+- Automated decision coverage reached 89.87%.
+
+### Scientific Limitations
+
+- Costs are simulated, not observed financial savings.
+- Human reviewer performance is assumed rather than measured.
+- The 10% validation review budget was exceeded slightly
+  on the test set (10.13%).
+- Incremental value from uncertainty remains unproven.
+- Bootstrap validity under temporal dependence requires
+  further investigation.
+
+### Reproducibility
+
+- [Full experiment report](research_results/ieee_cis_baseline/results.md)
+- [Machine-readable results](research_results/ieee_cis_baseline/results.json)
+- [Run metadata](research_results/ieee_cis_baseline/run_metadata.json)
+
+### Next Research Phase
+
+Probability calibration, class-conditional conformal prediction,
+concept drift detection, and adaptive economic risk control.
 
 ---
 
@@ -147,10 +210,16 @@ sefd-plus/
 
 ## Roadmap
 
-1. Publish results on the full IEEE-CIS data with this code.
-2. Stronger uncertainty estimates and a comparison against conformal methods.
-3. Cross-dataset check (for example the ULB credit-card dataset).
-4. Interactive demo.
+- [x] Full IEEE-CIS baseline evaluation
+- [x] Statistical cost comparison
+- [x] Baseline results documentation
+- [ ] Probability calibration
+- [ ] Class-conditional conformal prediction
+- [ ] Concept drift detection
+- [ ] Adaptive economic risk control
+- [ ] Cross-dataset validation
+- [ ] Human-in-the-loop AI reviewer assistant
+- [ ] Interactive production-oriented demo
 
 ---
 
